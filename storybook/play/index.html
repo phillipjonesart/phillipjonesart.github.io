@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Storybook (demo)</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#fff;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;color:#111}
+#wrap{--W:min(calc(100vw - 16px),calc((100vh - 70px) * 1.16));width:var(--W)}
+#card{width:100%;border:3px solid #111;padding:calc(var(--W) * .022);background:#fff}
+#stage{position:relative;width:100%;aspect-ratio:16/10;border:3px solid #111;overflow:hidden;background:#f7f3ea}
+.layer{position:absolute;inset:0;will-change:opacity}
+#game{left:50%!important;transform:translateX(-50%);aspect-ratio:772/570;width:auto!important}
+.layer.wide img{object-fit:cover}
+.layer img{object-fit:contain;width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
+#pic{position:absolute;inset:0;overflow:hidden}
+#hots,#game{position:absolute;inset:0}
+#game{display:none;width:100%;height:100%}
+#hots svg{width:100%;height:100%;display:block}
+#hots path{cursor:pointer;pointer-events:all;stroke-linejoin:round;vector-effect:non-scaling-stroke;transition:fill .2s,stroke-opacity .2s}
+#hots path.his{fill:rgba(200,40,50,0);stroke:#c3232d;stroke-width:2.6;stroke-opacity:.75;animation:hp 1.8s ease-in-out infinite}
+#hots path.his:hover{fill:rgba(200,40,50,.14);stroke-opacity:.9}
+#hots path.mine{fill:rgba(255,255,255,0);stroke:#111;stroke-width:2;stroke-opacity:.5;animation:hp 1.8s ease-in-out infinite}
+@keyframes hp{50%{stroke-opacity:1;stroke-width:3.4}}
+#hots path.mine:hover{fill:rgba(255,255,255,.3);stroke-opacity:.6}
+#bag{position:absolute;left:.7%;top:3%;display:flex;flex-direction:column;gap:1.2%;width:6.3%;pointer-events:none}
+#bag .it{width:100%;aspect-ratio:1;background:#fff;pointer-events:auto;animation:pop .3s ease-out}
+#bag .it img{width:100%;height:100%;display:block}
+#bag .it.click{cursor:pointer}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+#cap{margin-top:calc(var(--W) * .018);height:calc(var(--W) * .165);border:4px solid #111;padding:calc(var(--W) * .018) calc(var(--W) * .035);overflow:hidden;transition:opacity .15s;display:block}
+#txt{width:100%;transform-origin:0 0}
+.ln{display:block;white-space:nowrap;overflow:visible}
+.g{vertical-align:top}
+.ch{display:inline-block;border:2px solid #111;background:#fff;cursor:pointer;margin:6px 8px 0;line-height:0;padding:4px 14px 0}
+.ch:hover{background:#eee}
+#row{display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:8px}
+.btn{border:2px solid #111;background:#fff;color:#111;padding:4px 12px;cursor:pointer;font:600 14px Georgia,serif;border-radius:3px}
+.btn:hover{background:#111;color:#fff}
+.btn.hide{display:none}
+#pad{display:none;gap:8px;margin-right:auto}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#fff;font-size:15px;color:#555}
+</style>
+</head>
+<body>
+<div id="loading">loading...</div>
+<div id="wrap">
+<div id="card">
+<div id="stage"><div id="pic"><div class="layer" id="L0"><img alt=""></div><canvas id="game"></canvas><div id="hots"></div></div><div id="bag"></div></div>
+<div id="cap"><div id="txt"></div></div>
+</div>
+<div id="row">
+<div id="pad"><button class="btn" id="pL">&larr;</button><button class="btn" id="pR">&rarr;</button></div>
+<button class="btn" id="bBack" onclick="back()">back</button>
+<button class="btn hide" id="bMap" onclick="openMap()">map</button><button class="btn hide" id="bSkip" onclick="skip()">skip &raquo;</button>
+<button class="btn" onclick="closeBook()">close book</button>
+<button class="btn" onclick="resetGame()">reset</button>
+
+<button class="btn" id="bSound" onclick="toggleSound()">sound: on</button>
+</div>
+</div>
+<script>
+const F=[["book", "N29_1", "Closed storybook", [["M222 72 L516 70 L522 506 L230 510 L212 496 L210 90Z", true, "open", "book"]]], ["opening", "N29_2", "Book opening", []], ["openbook", "N29_3", "Open book, the kingdom inside", [["M141 130 L380 128 L400 122 L420 128 L624 135 L626 455 L400 458 L144 460Z", true, "enter", "the kingdom"]]], ["kingdom", "N33_1", "The kingdom", [["M398 434 L400 388 L412 372 L428 366 L444 371 L455 388 L456 432 L474 446 L452 466 L404 472 L382 458Z", true, "toGate", "village gate"], ["M56 114 L38 135 L39 150 L30 161 L31 189 L36 193 L47 193 L58 185 L66 192 L77 194 L122 191 L127 184 L127 161 L122 153 L126 142 L124 132 L103 113 L98 114 L81 132 L76 131 L63 114Z", false, "mapCastle", "castle"], ["M744 207 L736 194 L563 5 L548 3 L506 26 L321 206 L321 210 L740 212Z", false, "mapMountain", "mountain"], ["M328 252 L306 232 L296 236 L299 248 L294 251 L240 251 L224 234 L217 233 L212 238 L214 251 L185 254 L173 264 L163 284 L164 290 L172 300 L169 313 L176 319 L201 319 L217 314 L269 308 L283 318 L323 318 L330 310 L330 294 L324 285 L324 280 L329 274 L326 265Z", false, "mapBridge", "bridge"], ["M306 291 L302 296 L305 305 L302 314 L309 324 L307 335 L312 347 L310 355 L302 364 L303 386 L331 402 L337 402 L347 395 L386 405 L394 403 L398 388 L394 377 L398 366 L391 360 L375 359 L373 347 L379 342 L390 343 L398 335 L398 322 L392 314 L399 304 L397 295 L387 289 L377 293 L332 293 L312 289Z", false, "mapMill", "mill"], ["M0 425 L80 412 L160 420 L205 440 L190 490 L120 545 L40 570 L0 570Z", false, "mapLake", "lake"], ["M0 236 L22 229 L48 228 L75 236 L95 255 L112 245 L135 232 L165 226 L195 228 L215 237 L228 250 L235 262 L180 268 L120 272 L100 275 L80 300 L40 318 L0 325Z", false, "mapFork", "forest road"]]], ["gate", "N33_2", "Village gate", [["M279 526 L280 474 L285 459 L295 451 L304 458 L307 474 L309 526Z", true, "toPeasant", "peasant"]]], ["peasant", "N33_3", "Peasant by the road", [["M180 180 L158 182 L139 204 L108 202 L90 206 L81 213 L72 237 L72 356 L64 413 L70 505 L85 549 L91 556 L111 566 L152 566 L189 560 L213 551 L221 540 L216 505 L217 481 L220 469 L237 441 L242 419 L239 368 L232 331 L232 316 L241 286 L242 267 L240 257 L214 224 L197 192Z", true, "peasant", "peasant"], ["M376 392 L376 275 L386 259 L405 250 L424 258 L433 275 L433 392Z", true, "toForest", "path to the forest"]]], ["gifts", "N33_6", "Armor, helmet and map", [["M85 180 L130 155 L220 150 L300 175 L305 400 L255 470 L110 435 L90 320 L75 250Z", true, "takeArmor", "armor"], ["M350 165 L400 95 L480 40 L560 30 L635 70 L640 130 L560 155 L520 240 L520 320 L480 370 L385 365 L375 330 L390 290 L345 180Z", true, "takeHelm", "helmet"], ["M460 445 L560 320 L620 320 L725 370 L735 410 L690 455 L640 535 L560 540 L455 470Z", true, "takeMap", "map"]]], ["millroad", "N33_5", "Road to the mill", [["M194 105 L188 105 L172 118 L164 128 L152 155 L144 164 L126 167 L117 172 L117 186 L83 214 L71 228 L61 263 L60 284 L70 304 L102 335 L114 336 L122 330 L127 334 L205 334 L229 329 L233 333 L237 331 L249 267 L260 255 L260 244 L250 218 L260 176 L256 171 L234 166 L228 161 L204 112Z", true, "toMill", "mill"]]], ["mill", "N33_4", "Mill door", [["M450 464 L453 410 L484 406 L489 462Z", true, "bread", "door"]]], ["bridge", "N33_7", "Bridge to the forest", [["M115 292 L230 334 L420 350 L560 400 L700 480 L772 555 L772 570 L495 570 L480 535Z", true, "toTroll", "bridge"]]], ["troll", "N32_1", "Troll asks a riddle", [["M328 55 L388 33 L430 40 L458 80 L455 182 L483 190 L528 250 L530 460 L498 472 L478 440 L480 520 L495 556 L418 556 L423 465 L333 462 L340 550 L258 552 L273 510 L283 450 L268 345 L245 385 L218 440 L186 442 L140 215 L218 192 L236 232 L275 200 L305 185 L308 95Z", true, "troll", "troll"]]], ["trollaside", "N32_4", "Troll steps aside", [["M405 356 L222 500 L215 570 L640 570 L735 515Z", false, "toFork", "path"]]], ["fork", "N32_5", "Fork: castle or mountain", [["M0 355 L0 404 L152 453 L265 503 L272 503 L379 411 L377 407 L368 404 L196 377Z", false, "toCastle", "castle road"], ["M760 317 L756 311 L747 311 L399 404 L393 407 L392 415 L440 491 L451 497 L621 412 L755 357 L760 350Z", false, "toHut", "mountain road"]]], ["hut", "N31_4", "Wizard hut on the mountain road", [["M330 498 L332 440 L340 410 L360 395 L380 405 L390 440 L392 498Z", false, "toWizard", "door"]]], ["wizard", "N31_5", "The wizard", [["M299 32 L293 32 L148 97 L139 110 L150 457 L160 489 L173 497 L218 504 L262 504 L382 487 L389 484 L393 477 L391 181 L377 100 L373 87 L366 80Z", false, "wizard", "wizard"], ["M754 325 L747 315 L734 315 L673 340 L669 347 L676 353 L695 352 L701 348 L718 353 L745 343 L753 334Z", false, "toFlute", "flute"]]], ["flute", "N32_6", "The flute", [["M641 173 L617 147 L611 147 L607 151 L607 157 L621 174 L621 179 L602 190 L605 178 L594 161 L595 152 L591 147 L584 146 L463 191 L404 222 L311 282 L140 369 L134 370 L118 361 L96 368 L85 382 L86 414 L95 422 L107 422 L115 417 L126 422 L132 419 L150 421 L553 243 L629 194 L640 183Z", false, "takeFlute", "flute"]]], ["mountain", "N32_7", "Path to the top", [["M456 40 L421 40 L342 66 L288 138 L289 193 L327 300 L336 306 L433 309 L460 307 L467 300 L467 53 L463 45Z", false, "toDragon", "path"]]], ["dragon", "N32_8", "Dragon asleep on the hoard", [["M5 490 L11 494 L233 499 L396 472 L402 469 L404 464 L390 411 L332 356 L265 327 L194 320 L118 342 L38 395 L25 424 L5 483Z", false, "toHoard", "hoard"]]], ["grail", "N32_9", "The grail on the hoard", [["M314 104 L294 126 L300 168 L309 187 L324 202 L347 213 L352 221 L347 226 L286 234 L279 241 L280 249 L289 253 L346 246 L347 251 L327 271 L328 275 L335 279 L356 262 L366 268 L372 268 L388 260 L397 262 L405 277 L415 277 L420 271 L421 264 L411 247 L433 245 L437 240 L436 233 L419 224 L388 226 L383 217 L413 189 L425 170 L432 146 L430 115 L415 100 L383 90 L346 92Z", false, "takeGrail", "grail"], ["M771 23 L700 39 L629 45 L623 40 L628 33 L640 29 L659 28 L668 22 L668 16 L660 10 L642 10 L581 27 L563 35 L536 56 L508 84 L457 148 L418 210 L417 217 L423 226 L418 235 L419 241 L427 247 L468 252 L509 262 L525 262 L532 259 L567 262 L743 262 L771 259 L771 205 L727 191 L693 184 L682 177 L685 171 L711 156 L733 160 L749 157 L771 136 L771 113 L738 109 L696 97 L651 77 L640 68 L646 61 L708 55 L771 42Z", false, "wake", "dragon"]]], ["awake", "N31_1", "The dragon wakes", []], ["playflute", "N31_9", "Play the flute", [["M188 504 L194 486 L478 362 L500 366 L498 390 L206 516Z", false, "playNotes", "flute"]]], ["lullaby", "FLUTEBG", "Flute game: catch the notes", []], ["asleep", "N31_2", "The dragon sleeps again", [["M751 253 L737 236 L726 237 L679 230 L639 198 L640 193 L663 169 L662 163 L652 155 L630 160 L551 157 L514 146 L506 140 L515 132 L563 124 L609 121 L618 114 L625 103 L624 98 L616 91 L569 89 L471 99 L467 95 L469 83 L442 68 L445 57 L440 52 L418 66 L391 62 L360 62 L318 68 L279 80 L226 106 L198 125 L165 153 L120 169 L91 183 L64 200 L52 212 L51 217 L57 228 L24 267 L18 281 L18 294 L32 324 L63 360 L63 365 L55 374 L56 378 L90 397 L143 416 L197 429 L273 439 L325 441 L409 436 L511 418 L581 397 L588 400 L588 405 L578 412 L537 429 L454 455 L377 471 L288 480 L164 482 L143 463 L109 461 L97 476 L62 501 L61 507 L69 516 L80 521 L172 539 L189 540 L201 534 L268 535 L340 528 L442 512 L533 492 L597 472 L622 462 L667 437 L685 423 L716 389 L733 357 L740 327 L736 309 L725 283 L748 265Z", false, "asleepTalk", "dragon"]]], ["lake", "N31_3", "Lake shore", [["M452 417 L449 391 L439 383 L410 381 L408 369 L401 364 L359 379 L275 379 L268 384 L261 396 L266 415 L277 426 L282 426 L287 421 L281 410 L283 404 L305 406 L307 418 L316 426 L327 423 L344 408 L428 411 L433 422 L441 427Z", false, "toBoat", "canoe"]]], ["boat", "N31_6", "Out on the lake", [["M603 430 L615 418 L650 414 L705 422 L702 450 L690 480 L670 495 L700 510 L698 532 L660 540 L618 538 L618 525 L645 500 L628 490 L615 470Z", false, "offer", "grail"]]], ["lady", "N31_8", "The Lady of the Lake", [["M238 397 L241 410 L253 422 L513 420 L527 412 L539 412 L546 404 L540 396 L530 390 L506 391 L408 380 L389 369 L381 374 L377 387 L372 384 L366 371 L359 370 L348 379 L313 379 L248 385 L241 390Z", false, "takeSword", "sword"]]], ["castle", "N29_4", "Castle on the hill", [["M359 282 L343 292 L335 303 L329 321 L325 375 L347 376 L368 381 L392 381 L399 374 L401 354 L400 317 L396 302 L385 286 L373 282Z", true, "toDrawbridge", "gate"]]], ["drawbridge", "N29_5", "Drawbridge, the knight", [["M330 252 L372 222 L418 232 L424 482 L368 484 L340 332Z", true, "knight", "knight"]]], ["arena", "ARENA", "Fight: move forward to clash", []], ["slashed", "K6", "No sword: slashed", []], ["yield", "K5", "The knight yields", []], ["hall", "N29_7", "Hall to the crown", [["M366 256 L353 264 L340 287 L323 298 L324 322 L336 332 L333 384 L357 387 L413 386 L418 380 L420 331 L424 327 L434 326 L438 320 L437 292 L429 284 L408 279 L404 275 L403 262 L397 256Z", true, "toCrown", "pedestal"]]], ["crown", "N29_6", "The crown", [["M484 46 L480 46 L475 52 L427 46 L381 48 L329 57 L298 67 L296 81 L306 148 L313 168 L330 177 L367 184 L447 188 L463 183 L473 163 L484 103 L487 53Z", true, "takeCrown", "crown"]]], ["end", "END", "You, crowned", []]];
+const FR={},IMG={};F.forEach(([id,img,t,h])=>{FR[id]=h;IMG[id]=img;});
+const $=id=>document.getElementById(id);
+/* ===== lettering ===== */
+const GLY=/[A-Za-z0-9!?,.:()]/;
+const AR={"h46":0.0545,"h87":0.4409,"h68":0.2955,"h56":0.2091,"h84":0.4136,"h113":0.2227,"h90":0.3318,"h114":0.1591,"h120":0.1727,"h86":0.3091,"h109":0.2455,"h71":0.3727,"h105":0.0455,"h101":0.2136,"h66":0.2182,"h41":0.0955,"h77":0.3,"h52":0.1955,"h106":0.2136,"h53":0.2136,"h89":0.1955,"h81":0.3136,"h82":0.1909,"h112":0.1682,"h88":0.3091,"h80":0.2136,"h69":0.25,"h65":0.2364,"h33":0.0682,"h44":0.1273,"h115":0.1727,"h74":0.2273,"h78":0.2227,"h55":0.2409,"h50":0.2636,"h79":0.2773,"h73":0.2909,"h99":0.1773,"h100":0.2091,"h83":0.25,"h75":0.2364,"h119":0.2773,"h103":0.2182,"h58":0.05,"h117":0.2,"h76":0.25,"h110":0.1955,"h49":0.05,"h85":0.2773,"h40":0.1182,"h97":0.2045,"h118":0.1636,"h111":0.1864,"h121":0.1955,"h72":0.2636,"h116":0.2227,"h104":0.2,"h48":0.2364,"h122":0.2682,"h57":0.1909,"h70":0.2545,"h67":0.2727,"h63":0.25,"h108":0.0909,"h54":0.2091,"h98":0.1909,"h102":0.2727,"h107":0.1909,"h51":0.1909,"b87":1.3062,"b68":1.05,"b84":1.3938,"b90":1.0063,"b86":1.0312,"b71":1.1,"b66":0.9437,"b77":1.45,"b89":1.1875,"b81":1.1,"b82":1.1062,"b88":1.1812,"b80":0.975,"b69":1.1125,"b65":1.0188,"b74":0.875,"b78":1.1375,"b79":0.925,"b73":0.6625,"b83":1.0188,"b75":1.2188,"b76":1.0875,"b85":1.1062,"b72":1.2437,"b70":0.9437,"b67":0.9062};
+function word(w,h,dc){let s='';for(const c of w){
+ if(dc&&/[A-Za-z]/.test(c)){s+=`<img class="g" src="font/b/${c.toUpperCase().charCodeAt(0)}.png" alt="${c}" style="height:${h*.885}px;width:${h*.885*(AR['b'+c.toUpperCase().charCodeAt(0)]||.8)}px;margin:${-h*.16}px ${h*.07}px 0 0">`;dc=false;continue;}
+ if(GLY.test(c))s+=`<img class="g" src="font/h/${c.charCodeAt(0)}.png" alt="${c}" style="height:${h}px;width:${h*(AR['h'+c.charCodeAt(0)]||.5)}px;margin-right:${h*.045}px">`;
+ else s+=`<span style="display:inline-block;width:${h*.12}px"></span>`;}
+ return `<span style="display:inline-block;margin-right:${h*.2}px">${s}</span>`;}
+const meas=document.createElement('div');meas.style.cssText='position:absolute;left:-9999px;top:0;white-space:nowrap;line-height:0';
+function lines(t,h,maxW,dc){const ws=t.split(' ');const out=[];let cur=[];
+ for(const w of ws){const test=cur.concat(w);meas.innerHTML=test.map((x,i)=>word(x,h,dc&&out.length===0&&i===0)).join('');
+  if(meas.scrollWidth>maxW&&cur.length){out.push(cur);cur=[w];}else cur=test;}
+ if(cur.length)out.push(cur);return out;}
+// line pitch .62h, glyph canvas h tall (cap top at ~.3h, descenders to ~.9h); dropcap line taller
+function block(t,h,maxW,dc=true){const L=lines(t,h,maxW,dc);const dropH=dc?h*.26:0;
+ const html=L.map((ws,li)=>`<span class="ln" style="height:${h*.62}px">${ws.map((w,i)=>word(w,h,dc&&li===0&&i===0)).join('')}</span>`).join('');
+ const height=dropH+(L.length-1)*h*.62+h*.92-h*.22; // top whitespace of glyph canvas trimmed below
+ return {html:`<div style="line-height:0;padding-top:${dropH}px">${html}</div>`,height};}
+function contentBox(el){let t=1e9,b=-1e9,l=1e9,r=-1e9;el.querySelectorAll('img,.ch').forEach(n=>{const q=n.getBoundingClientRect();if(!q.width&&!q.height)return;
+  // glyph canvases have empty space: count ink area only (cap top ~.3h, descender ~.88h)
+  let top=q.top,bot=q.bottom;if(n.classList.contains('g')&&!n.closest('.ch')){const src=n.getAttribute('src');if(src.includes('/h/')){top=q.top+q.height*.28;bot=q.top+q.height*.9;}}
+  t=Math.min(t,top);b=Math.max(b,bot);l=Math.min(l,q.left);r=Math.max(r,q.right);});return {h:b-t,w:r-l,t};}
+function fitText(t,extra){const box=$('cap'),el=$('txt');const cs=getComputedStyle(box);
+ const maxW=box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-6,maxH=box.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-4;
+ let h=$('stage').clientWidth/10;
+ for(let n=0;n<50;n++){const bl=block(t,h,maxW);el.innerHTML=bl.html+(extra?extra(h*.62):'');const c=contentBox(el);if(c.h<=maxH&&c.w<=maxW+2)break;h*=.94;}
+ // vertically center actual ink inside the box
+ el.style.transform='';const c=contentBox(el),bx=box.getBoundingClientRect();const top=bx.top+parseFloat(cs.paddingTop);
+ el.style.transform=`translateY(${(top+(maxH-c.h)/2)-c.t}px)`;}
+let capTxt='',capExtra=null;
+function say(t,extra){capTxt=t||'';capExtra=extra||null;$('cap').style.opacity=0;setTimeout(()=>{if(capTxt)fitText(capTxt,capExtra);else $('txt').innerHTML='';$('cap').style.opacity=1;},150);}
+function choiceHTML(opts){return h=>`<div style="line-height:0;text-align:center;margin-top:${h*.45}px">`+opts.map((o,i)=>`<span class="ch" onclick="CH[${i}]()">${word(o[0],h*1.25,false)}</span>`).join('')+`</div>`;}
+let CH=[];function choose(t,opts){CH=opts.map(o=>()=>{clearT();o[1]();});say(t,choiceHTML(opts));}
+window.addEventListener('resize',()=>{if(capTxt)fitText(capTxt,capExtra);resizeGame();});
+/* ===== state ===== */
+const S={};let bag=[],cur='book',busy=false,timers=[],hist=[];
+const has=k=>bag.includes(k);
+const T=(f,ms)=>{const t=setTimeout(()=>{try{f()}catch(e){console.error(e)}},ms);timers.push(t);return t;};
+function clearT(){timers.forEach(clearTimeout);timers=[];}
+function drawBag(){$('bag').innerHTML=bag.map(k=>`<div class="it${k==='map'?' click':''}" ${k==='map'?'onclick="openMap()" title="open the map"':''}><img src="img/icon_${k}.png" alt="${k}"></div>`).join('');$('bMap').classList.toggle('hide',!has('map'));}
+function give(k){if(!has(k)){bag.push(k);drawBag();}}
+function drop(k){bag=bag.filter(x=>x!==k);drawBag();}
+const INTRO={playflute:'Click the flute to play the dragon a lullaby.',openbook:'Once upon a time, a crown was lost.',kingdom:'The kingdom. Begin at the village gate.',gate:'The village gate.',peasant:'A hungry peasant waits by the road.',gifts:'Armor, a helmet and a map. Take them all.',millroad:'The mill, just upstream.',mill:'The mill door.',bridge:'The bridge to the forest. A troll lives here.',trollaside:'The troll steps aside.',fork:'Castle or mountain? The wizard hut is on the mountain road.',hut:'The wizard hut.',wizard:'An old wizard.',flute:'The wizard flute.',mountain:'The path to the top of the mountain.',dragon:'The dragon sleeps on its hoard. A grail sits on top.',grail:'The grail. Take it, but do not wake the dragon.',awake:'The dragon wakes!',asleep:'The dragon sleeps again. Click him to sneak back to the grail.',lake:'The lake. Click the canoe to row out to the Lady of the Lake.',boat:'The water swirls. Click the grail to offer it to the Lady.',lady:'The Lady of the Lake rises. Click the sword to take it.',castle:'The castle on the hill.',drawbridge:'A knight guards the drawbridge.',hall:'The hall of the king.',crown:'The crown.',questmap:'The map. Click a place to go there.'};
+/* ===== frames ===== */
+const MAPD={mapCastle:['castle'],mapMountain:['mountain'],mapBridge:['bridge','trollaside'],mapMill:['millroad','mill'],mapLake:['lake'],mapFork:['fork'],mapGate:['gate']};
+function seenAny(a){return (a||[]).some(n=>S.seen&&S.seen[n]);}
+const WIDE={};
+function spots(){$('hots').innerHTML='<svg viewBox="'+(WIDE[cur]?'0 0 1600 1000':'0 0 772 570')+'" preserveAspectRatio="xMidYMid '+(WIDE[cur]?'slice':'meet')+'">'+(FR[cur]||[]).map((s,i)=>((/^map/.test(s[2])&&!(has('map')&&seenAny(MAPD[s[2]])))||(s[2]==='toForest'&&!S.fed))?'':`<path d="${s[0]}" class="${s[1]?'his':'mine'}" data-i="${i}"><title>${s[3]}</title></path>`).join('')+'</svg>';
+ $('hots').querySelectorAll('path').forEach(p=>p.addEventListener('click',()=>{if(busy)return;const s=FR[cur][+p.dataset.i];const q=p.getBoundingClientRect(),st=$('stage').getBoundingClientRect();act(s[2],[(q.left-st.left)/st.width*100,(q.top-st.top)/st.height*100,q.width/st.width*100,q.height/st.height*100]);}));}
+function act(a,r){clearT();try{A[a]?A[a](r):console.warn('no action',a);}catch(e){console.error(e);busy=false;}}
+function go(name,o={}){if(!IMG[name])return;stopGames();busy=true;
+ if(!o.noHist&&cur!==name&&!['opening'].includes(cur))hist.push(cur);if(hist.length>60)hist.shift();
+ const st=$('pic'),old=st.querySelector('.layer'),nw=document.createElement('div');
+ nw.className='layer'+(WIDE[name]?' wide':'');nw.innerHTML=`<img src="img/${IMG[name]}.jpg" alt="">`;nw.style.opacity=0;st.insertBefore(nw,$('game'));
+ $('hots').innerHTML='';const dur=o.dur||420;
+ if(o.zoom){const r=o.zoom,s=Math.min(5,Math.min(100/Math.max(r[2],1),100/Math.max(r[3],1))*.7),cx=r[0]+r[2]/2,cy=r[1]+r[3]/2;
+  old.style.transformOrigin=cx+'% '+cy+'%';old.animate([{transform:'scale(1)'},{transform:`scale(${s})`}],{duration:dur,easing:'cubic-bezier(.45,0,.2,1)',fill:'forwards'});
+  nw.animate([{opacity:0},{opacity:1}],{duration:dur*.6,delay:dur*.45,fill:'forwards'});}
+ else nw.animate([{opacity:0},{opacity:1}],{duration:dur,easing:'ease-in-out',fill:'forwards'});
+ cur=name;(S.seen=S.seen||{})[name]=1;$('bSkip').classList.toggle('hide',!SKIPPABLE.includes(name));setTheme(name);if(!o.keepCap)say(o.cap!==undefined?o.cap:(INTRO[name]||''));
+ T(()=>{st.querySelectorAll('.layer').forEach(l=>{if(l!==nw)l.remove();});nw.style.opacity=1;spots();busy=false;if(o.after)o.after();},(o.zoom?dur*1.05:dur)+30);}
+const step=(n,cap)=>go(n,cap===undefined?{}:{cap});
+const zoom=(n,r,cap)=>go(n,{zoom:r,cap});
+function back(){if(busy||!hist.length)return;clearT();let p=hist.pop();if(['arena','lullaby','slashed','yield','awake','playflute'].includes(p)&&hist.length)p=hist.pop();go(p,{noHist:true});}
+/* ===== riddles: 2 answers, easy trivia ===== */
+const RID=[['How many legs does a spider have?','eight','six'],['What do bees make?','honey','milk'],['How many days are in a week?','seven','ten'],['What is frozen water called?','ice','sand'],['Which is bigger, the sun or the moon?','the sun','the moon'],['How many sides does a triangle have?','three','four'],['What falls from rain clouds?','rain','stones'],['What do knights ride into battle?','horses','goats'],['Which animal says moo?','a cow','a cat'],['What color is fresh snow?','white','green']];
+let RQ=null;
+function riddle(pre){let n;do{n=Math.floor(Math.random()*RID.length);}while(RID[n]===RQ);RQ=RID[n];
+ const o=[[RQ[1],()=>answer(true)],[RQ[2],()=>answer(false)]];if(Math.random()<.5)o.reverse();choose((pre?pre+' ':'')+RQ[0],o);}
+function answer(ok){if(busy)return;if(ok){S.troll=1;go('trollaside',{cap:'Right! The troll steps aside. The forest is open.'});}else riddle('Wrong! Try another.');}
+/* ===== actions ===== */
+const A={
+open(){startMusic();go('opening',{dur:140,cap:'',noHist:true});T(()=>go('openbook',{dur:200,noHist:true}),190);},
+enter(r){zoom('kingdom',r);},
+toGate(r){zoom('gate',r);},mapCastle(r){zoom('castle',r);},mapMountain(r){zoom('mountain',r);},mapBridge(r){zoom(S.troll?'trollaside':'bridge',r);},mapMill(r){zoom('millroad',r);},mapLake(r){zoom('lake',r);},mapFork(r){zoom('fork',r);},mapGate(r){zoom('gate',r);},
+toPeasant(r){zoom('peasant',r);},
+toForest(){step('bridge','Now cross the bridge to the forest.');},
+peasant(){if(S.fed){say('Good luck! The forest is through the far archway.');return;}if(!has('bread')){S.asked=1;choose('I am so hungry. Bring me bread from the mill, just upstream, and I will help you.',[['walk on to the mill',()=>go('millroad',{})]]);return;}S.fed=1;drop('bread');go('gifts',{cap:'Thank you! Take my old armor and helmet, and this map. A sword waits with the Lady of the Lake.'});},
+takeArmor(){S.armor=1;say(S.helm?'Armor and helmet on.':'You put on the armor. Now the helmet.');if(S.helm)give('armor');gifts();},
+takeHelm(){S.helm=1;say(S.armor?'Armor and helmet on.':'A helmet with a plume. Now the armor.');if(S.armor)give('armor');gifts();},
+takeMap(){give('map');say('The map. Click it any time to find your way.');gifts();},
+toMill(r){zoom('mill',r);},
+bread(){give('bread');say('Fresh bread from the miller. Bring it back to the peasant.');T(()=>step('peasant','The peasant smells the bread.'),2600);},
+toTroll(r){go('troll',{zoom:r,keepCap:true,after:()=>riddle('None cross my bridge without answering a riddle.')});},
+troll(){riddle();},
+trollBye(){say('The troll waves you on.');},
+toFork(r){zoom('fork',r);},
+toCastle(r){zoom('castle',r);},toHut(r){zoom('hut',r);},
+toWizard(r){zoom('wizard',r);},
+wizard(){say('The dragon on the mountain fears no sword, but it loves music. Take my flute.');},
+toFlute(r){zoom('flute',r);},
+takeFlute(){give('flute');say('The flute is yours. Climb to the top of the mountain.');T(()=>step('mountain'),2600);},
+toDragon(r){zoom('dragon',r);},
+toHoard(r){zoom('grail',r);},
+takeGrail(){give('grail');say('You take the grail. The Lady of the Lake is waiting for it. Hurry to the lake.');T(()=>step('lake'),3000);},
+playNotes(){startNotes();},
+wake(){shake();clank(.5);go('awake',{dur:200,keepCap:true});T(()=>step('playflute','The dragon wakes! Quick, click the flute and play him a lullaby.'),1600);say('The dragon wakes!');},
+asleepTalk(){go('grail',{cap:'Sleeping again. Take the grail.'});},
+toBoat(r){zoom('boat',r);},
+offer(){if(!has('grail'))return say('The water is still. The Lady wants the grail from the dragon hoard.');drop('grail');go('lady',{cap:'You offer the grail. The Lady of the Lake takes it and rises with a sword.'});},
+takeSword(){give('sword');say('The Lady gives you the sword. Now, to the castle.');T(()=>step('castle'),2800);},
+toDrawbridge(r){zoom('drawbridge',r);},
+knight(){if(has('sword'))return startFight();
+ choose('The knight draws his sword. You have no sword! Take the grail from the dragon to the Lady of the Lake, and she will give you one.',[['go back',()=>back()],['fight anyway',()=>{go('slashed',{cap:'Slashed! You wake up back at the fork in the road.'});T(()=>step('fork','Climb the mountain for the grail first.'),2800);}]]);},
+toCrown(r){zoom('crown',r);},
+takeCrown(){give('crown');go('end',{cap:'You are crowned. The End.'});}
+};
+function gifts(){if(has('armor')&&has('map')&&cur==='gifts')T(()=>step('peasant','On your way to the forest! Walk through the far archway.'),2200);}
+function resetGame(){stopMusic();clearT();stopGames();busy=false;hist=[];bag=[];for(const k in S)delete S[k];drawBag();go('book',{dur:200,cap:'',noHist:true});}
+function openMap(){if(busy||cur==='kingdom'||!has('map'))return;clearT();step('kingdom','The map. Click a place to go there.');}
+function shake(){$('stage').animate([{transform:'translate(0)'},{transform:'translate(-6px,3px)'},{transform:'translate(6px,-3px)'},{transform:'translate(0)'}],{duration:300,iterations:2});}
+function closeBook(){stopMusic();clearT();stopGames();busy=false;hist=[];go('opening',{dur:140,cap:'',noHist:true});T(()=>go('book',{dur:200,cap:'',noHist:true}),190);}
+/* ===== canvas games ===== */
+const cv=$('game'),cx=cv.getContext('2d');let raf=null,keys={},game=null;
+cv.addEventListener('pointerdown',e=>{if(!game||!game.click)return;const r=cv.getBoundingClientRect();game.click((e.clientX-r.left)/r.width*772,(e.clientY-r.top)/r.height*570);});
+function resizeGame(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;}
+function skip(){if(busy)return;clearT();const c=cur;stopGames();
+ if(c==='lullaby'||c==='playflute'||c==='awake'){step('grail','You play a soft lullaby. The dragon sleeps. Take the grail!');}
+ else if(c==='arena'||c==='slashed'){give('sword');go('yield',{cap:'The knight yields. The castle is yours.'});T(()=>step('hall'),2600);}
+ else if(c==='troll'){S.troll=1;go('trollaside',{cap:'The troll lets you pass.'});}
+}
+const SKIPPABLE=['lullaby','playflute','awake','arena','slashed','troll'];
+function stopGames(){if(raf)cancelAnimationFrame(raf);raf=null;game=null;cv.style.display='none';$('pad').style.display='none';}
+function begin(g){cv.style.display='block';resizeGame();$('pad').style.display=g.noPad?'none':'flex';game=g;let last=performance.now();
+ const loop=t=>{if(game!==g)return;const dt=Math.min(40,t-last)/16.7;last=t;try{g.update(dt);cx.setTransform(cv.width/772,0,0,cv.height/570,0,0);cx.clearRect(0,0,772,570);g.draw();}catch(e){console.error(e);}raf=requestAnimationFrame(loop);};raf=requestAnimationFrame(loop);}
+document.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){if(game)e.preventDefault();if(!keys[e.key]&&game&&game.tap)game.tap(e.key);keys[e.key]=true;}});
+document.addEventListener('keyup',e=>{keys[e.key]=false;});
+function hold(id,key){const b=$(id);const on=e=>{e.preventDefault();if(!keys[key]&&game&&game.tap)game.tap(key);keys[key]=true;},off=()=>{keys[key]=false;};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);}
+hold('pL','ArrowLeft');hold('pR','ArrowRight');
+function sk(pts,w=3){cx.lineWidth=w;cx.strokeStyle='#1a1a1a';cx.lineCap='round';cx.lineJoin='round';cx.beginPath();pts.forEach((p,i)=>i?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]));cx.stroke();}
+function knightSprite(x,y,f,pose,walk,plume){const s=1;cx.save();cx.translate(x,y);cx.scale(f*1.5,1.5);
+ const a=Math.sin(walk)*10;cx.fillStyle='#fff';
+ sk([[-8,-70],[-12-a*.6,-36],[-14-a,0]],5);sk([[8,-70],[10+a*.6,-36],[12+a,0]],5);sk([[-22-a,0],[-4-a,0]],5);sk([[2+a,0],[22+a,0]],5);
+ cx.beginPath();cx.moveTo(-20,-125);cx.quadraticCurveTo(0,-132,20,-125);cx.lineTo(16,-70);cx.lineTo(-16,-70);cx.closePath();cx.fill();sk([[-20,-125],[0,-131],[20,-125],[16,-70],[-16,-70],[-20,-125]],3);
+ sk([[-17,-90],[17,-90]],2);
+ cx.beginPath();cx.roundRect(-13,-160,26,34,8);cx.fill();cx.lineWidth=3;cx.stroke();sk([[-13,-146],[13,-146]],3);
+ if(plume)sk([[0,-160],[-12,-172],[-26,-168],[-34,-154]],3);
+ cx.beginPath();cx.moveTo(-30,-122);cx.lineTo(-6,-122);cx.lineTo(-8,-96);cx.lineTo(-18,-84);cx.lineTo(-28,-96);cx.closePath();cx.fill();cx.stroke();
+ const sw=pose==='swing'?[[16,-118],[30,-140],[60,-180]]:pose==='clash'?[[16,-118],[38,-118],[96,-130]]:[[16,-118],[34,-104],[84,-140]];
+ sk(sw.slice(0,2),5);sk([sw[1],sw[2]],3);const ang=Math.atan2(sw[2][1]-sw[1][1],sw[2][0]-sw[1][0]);sk([[sw[1][0]-Math.sin(ang)*10,sw[1][1]+Math.cos(ang)*10],[sw[1][0]+Math.sin(ang)*10,sw[1][1]-Math.cos(ang)*10]],4);
+ cx.restore();}
+/* --- knight fight: 8-bit back and forth --- */
+function startFight(){go('arena',{cap:'Press or hold the right arrow to charge. Clash 3 times to win. You have 5 hearts.',after:()=>{
+ const g={p:{x:150,v:0,walk:0},e:{x:620,v:0,walk:0},hits:0,hp:5,last:-99,flash:0,spark:null,cool:0,over:false,
+  tap(k){if(k==='ArrowRight'&&!this.over){this.last=performance.now();this.p.v+=5;}},
+  update(dt){if(this.over)return;const p=this.p,e=this.e;const R=keys.ArrowRight,L=keys.ArrowLeft;
+   if(R)this.last=performance.now();let mv=(R?3.2:0)-(L?3.2:0);p.x+=(mv+p.v)*dt;p.v=Math.min(p.v,10);p.v*=Math.pow(.86,dt);if(mv)p.walk+=.25*dt;
+   e.x+=(-.8+e.v)*dt;e.v*=Math.pow(.86,dt);e.walk+=.18*dt;
+   p.x=Math.max(60,p.x);e.x=Math.min(720,e.x);this.cool-=dt;if(this.flash>0)this.flash-=dt;
+   if(e.x-p.x<170&&this.cool<=0){this.cool=20;
+    if(R||performance.now()-this.last<900){this.hits++;clank(1);e.v=14;p.v=-6;this.spark={x:(p.x+e.x)/2,y:360,t:14};say(this.hits>=3?'He falls back!':`Clang! ${this.hits} of 3`);
+     if(this.hits>=3){this.over=true;T(()=>go('yield',{cap:'The knight yields. The castle is yours.'}),900);T(()=>step('hall'),3400);}}
+    else{this.hp--;clank(.4);p.v=-14;e.v=3;this.flash=20;say(this.hp>0?`Ouch! Keep charging. ${this.hp} hearts left.`:'He knocks you down! Try again.');
+     if(this.hp<=0){this.over=true;T(()=>startFight(),2000);}}}
+   if(e.x-p.x<150)p.x=e.x-150;},
+  draw(){const p=this.p,e=this.e;
+   if(!(this.flash>0&&Math.floor(this.flash/3)%2))knightSprite(p.x,520,1,this.cool>12?'clash':'ready',p.walk,true);
+   knightSprite(e.x,520,-1,this.cool>12?'clash':(e.x-p.x<260?'swing':'ready'),e.walk,false);
+   if(this.spark&&this.spark.t>0){const s=this.spark;for(let k=0;k<10;k++){const a=k*Math.PI/5;sk([[s.x+Math.cos(a)*14,s.y-110+Math.sin(a)*14],[s.x+Math.cos(a)*(30+20-s.t),s.y-110+Math.sin(a)*(30+20-s.t)]],3);}s.t-=1;}
+   for(let i=0;i<3;i++){cx.beginPath();cx.arc(560+i*34,40,11,0,7);cx.fillStyle=i<this.hits?'#1a1a1a':'#fff';cx.fill();cx.lineWidth=2.5;cx.stroke();}
+   for(let i=0;i<5;i++){const x=40+i*36,y=34;cx.beginPath();cx.moveTo(x,y+12);cx.bezierCurveTo(x-18,y-2,x-8,y-14,x,y-4);cx.bezierCurveTo(x+8,y-14,x+18,y-2,x,y+12);cx.fillStyle=i<this.hp?'#1a1a1a':'#fff';cx.fill();cx.lineWidth=2.5;cx.stroke();}}};
+ begin(g);}});}
+/* --- flute notes: notes float up out of the flute, catch them --- */
+const FG={"lines": [499.3, 535.1, 573.8, 609.4, 645.6], "top": 22.9, "bottom": 423.4, "centers": [517.2, 554.5, 591.6, 627.5], "arrows": [[497.7, 524.7, 525.4, 555.9], [537.0, 524.7, 561.9, 555.9], [573.5, 524.7, 601.2, 555.9], [610.6, 524.7, 637.1, 555.9]], "n1": [142, 140], "n2": [198, 173], "sc": 0.3146067415730337};const NIMG=[new Image(),new Image()];NIMG[0].src='img/note1.png';NIMG[1].src='img/note2.png';
+const LKEY=['ArrowLeft','ArrowUp','ArrowRight','ArrowDown'];
+const TUNE=[[62,0],[64,1],[66,2],[69,3],[69,3],[66,2],[64,1],[62,0],[64,1],[66,2],[64,1],[62,0]];
+function startNotes(){go('lullaby',{cap:'Notes fall toward the flute. Press the matching arrow as each note reaches the flute to play the tune.',noHist:true,after:()=>{
+ const TOP=FG.top,HIT=FG.bottom-14;
+ const g={notes:[],t:30,idx:0,got:0,over:false,flash:[0,0,0,0],miss:[0,0,0,0],noPad:true,
+  hit(l){if(this.over)return;this.flash[l]=10;let best=null;
+   for(const n of this.notes){if(n.l!==l||n.state)continue;const dy=Math.abs(n.y-HIT);if(dy<50&&(!best||dy<Math.abs(best.y-HIT)))best=n;}
+   if(best){best.state='got';best.t=14;this.got++;if(soundOn){recorder(NF(best.m),0,.42,.07);lute(NF(best.m-12),0,.05);}}
+   else this.miss[l]=10;},
+  tap(k){const l=LKEY.indexOf(k);if(l>=0)this.hit(l);},
+  click(x,y){FG.arrows.forEach((b,l)=>{if(x>b[0]-8&&x<b[2]+8&&y>b[1]-8&&y<b[3]+8)this.hit(l);});
+   FG.centers.forEach((c,l)=>{if(Math.abs(x-c)<18&&y>HIT-50&&y<FG.bottom+20)this.hit(l);});},
+  finish(){this.over=true;
+   if(this.got>=Math.ceil(TUNE.length/2)){T(playTune,500);say('A perfect lullaby. The dragon falls asleep.');T(()=>step('grail','The dragon is asleep again. Take the grail!'),3400);}
+   else{say(`You played ${this.got} of ${TUNE.length} notes. Try again!`);T(()=>startNotes(),2200);}},
+  update(dt){for(let l=0;l<4;l++){if(this.flash[l]>0)this.flash[l]-=dt;if(this.miss[l]>0)this.miss[l]-=dt;}
+   if(this.over)return;
+   if(this.idx<TUNE.length){this.t-=dt;if(this.t<=0){this.t=72;const [m,l]=TUNE[this.idx++];this.notes.push({l,m,y:TOP,k:this.idx%3===0?1:0});}}
+   for(const n of this.notes){if(n.state==='got'){n.t-=dt;continue;}n.y+=1.15*dt;if(!n.state&&n.y>HIT+50)n.state='miss';}
+   this.notes=this.notes.filter(n=>n.state==='got'?n.t>0:n.y<FG.bottom+40);
+   if(this.idx>=TUNE.length&&!this.notes.some(n=>!n.state))this.finish();},
+  draw(){cx.strokeStyle='#1a1a1a';cx.lineCap='round';
+   FG.lines.forEach(x=>{cx.lineWidth=2;cx.beginPath();cx.moveTo(x,TOP);cx.lineTo(x,FG.bottom);cx.stroke();});
+   cx.lineWidth=3.5;cx.beginPath();cx.moveTo(FG.lines[0]-6,HIT);cx.lineTo(FG.lines[4]+6,HIT);cx.stroke();
+   for(const n of this.notes){const im=NIMG[n.k],w=(n.k?FG.n2[0]:FG.n1[0])*FG.sc*.8,h=(n.k?FG.n2[1]:FG.n1[1])*FG.sc*.8,x=FG.centers[n.l];
+    if(n.state==='got'){cx.globalAlpha=Math.max(0,n.t/14);cx.strokeStyle='#b8323a';cx.lineWidth=2.5;for(let a=0;a<8;a++){const r1=10,r2=10+(14-n.t)*1.6,q=a*Math.PI/4;cx.beginPath();cx.moveTo(x+r1*Math.cos(q),HIT+r1*Math.sin(q));cx.lineTo(x+r2*Math.cos(q),HIT+r2*Math.sin(q));cx.stroke();}cx.globalAlpha=1;cx.strokeStyle='#1a1a1a';continue;}
+    cx.globalAlpha=n.state==='miss'?.25:Math.min(1,(n.y-TOP)/25+.15);if(im.complete&&im.naturalWidth)cx.drawImage(im,x-w/2,n.y-h*.75,w,h);cx.globalAlpha=1;}
+   FG.arrows.forEach((b,l)=>{if(this.flash[l]>0||this.miss[l]>0){cx.lineWidth=3;cx.strokeStyle=this.miss[l]>0&&this.flash[l]<=0?'#999':'#b8323a';cx.beginPath();cx.ellipse((b[0]+b[2])/2,(b[1]+b[3])/2,(b[2]-b[0])/2+6,(b[3]-b[1])/2+6,0,0,7);cx.stroke();cx.strokeStyle='#1a1a1a';}});
+   for(let i=0;i<TUNE.length;i++){cx.beginPath();cx.arc(30+i*22,34,8,0,7);cx.fillStyle=i<this.got?'#1a1a1a':'#fff';cx.fill();cx.lineWidth=2;cx.stroke();}}};
+ begin(g);}});}
+const JINGLES=[[587,698,880],[659,784,988],[698,880,1047],[784,880,1175],[880,784,988],[587,784,880],[659,698,880],[784,988,1175]];
+function jingle(n){if(!soundOn)return;const m=JINGLES[(n-1)%8];m.forEach((f,i)=>recorder(f,i*.09,i===2?.38:.12,.05));lute(m[0]/2,0,.05);lute(m[2]/2,.18,.04);}
+
+/* ===== sound ===== */
+let AC=null,master=null,musicOn=false,soundOn=true,OUT=null,mus=null,loopT=0;
+function ac(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=soundOn?1:0;
+ const d=AC.createDelay();d.delayTime.value=.33;const fb=AC.createGain();fb.gain.value=.28;const wet=AC.createGain();wet.gain.value=.3;
+ master.connect(AC.destination);master.connect(d);d.connect(fb);fb.connect(d);d.connect(wet);wet.connect(AC.destination);}if(AC.state==='suspended')AC.resume();return AC;}
+function note(f,dur,vol,type='sine',t0=0){try{const a=ac(),t=a.currentTime+t0,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;
+ if(type==='sine'){const v=a.createOscillator(),vg=a.createGain();v.frequency.value=5;vg.gain.value=f*.006;v.connect(vg);vg.connect(o.frequency);v.start(t);v.stop(t+dur+.05);}
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+(type==='sine'?.05:.005));g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05);}catch(e){}}
+function clank(v){note(1320,.25,.08*v,'square');note(1980,.18,.05*v,'triangle');note(660,.3,.06*v,'square');}
+const NOTES=[587,659,698,784,880];
+/* renaissance fairy-tale music: recorder melody, lute arpeggios, soft drum, in D dorian 6/8 */
+const NF=n=>440*Math.pow(2,(n-69)/12);
+function lute(f,t,v=.05){try{const a=ac(),o=a.createOscillator(),o2=a.createOscillator(),lp=a.createBiquadFilter(),g=a.createGain();
+ o.type='sawtooth';o2.type='triangle';o.frequency.value=f;o2.frequency.value=f*2.003;lp.type='lowpass';lp.frequency.setValueAtTime(f*8,a.currentTime+t);lp.frequency.exponentialRampToValueAtTime(f*1.5,a.currentTime+t+.6);
+ g.gain.setValueAtTime(0,a.currentTime+t);g.gain.linearRampToValueAtTime(v,a.currentTime+t+.004);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+t+1.6);
+ const g2=a.createGain();g2.gain.value=.25;o.connect(lp);o2.connect(g2);g2.connect(lp);lp.connect(g);g.connect(OUT||master);o.start(a.currentTime+t);o2.start(a.currentTime+t);o.stop(a.currentTime+t+1.7);o2.stop(a.currentTime+t+1.7);}catch(e){}}
+function recorder(f,t,d,v=.045){try{const a=ac(),T0=a.currentTime+t,o=a.createOscillator(),o3=a.createOscillator(),g=a.createGain(),vib=a.createOscillator(),vg=a.createGain(),g3=a.createGain();
+ o.type='sine';o.frequency.value=f;o3.type='sine';o3.frequency.value=f*2;g3.gain.value=.18;vib.frequency.value=5.2;vg.gain.setValueAtTime(0,T0);vg.gain.linearRampToValueAtTime(f*.007,T0+Math.min(.3,d*.6));
+ vib.connect(vg);vg.connect(o.frequency);vg.connect(o3.frequency);
+ const n=a.createBufferSource(),nb=a.createBuffer(1,a.sampleRate*.08,a.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=(Math.random()*2-1)*(1-i/nd.length);n.buffer=nb;const nf=a.createBiquadFilter();nf.type='bandpass';nf.frequency.value=f*2;const ng=a.createGain();ng.gain.value=v*.5;
+ g.gain.setValueAtTime(0,T0);g.gain.linearRampToValueAtTime(v,T0+.04);g.gain.setValueAtTime(v*.85,T0+d*.85);g.gain.linearRampToValueAtTime(0,T0+d);
+ o.connect(g);o3.connect(g3);g3.connect(g);n.connect(nf);nf.connect(ng);ng.connect(OUT||master);g.connect(OUT||master);
+ [o,o3,vib].forEach(x=>{x.start(T0);x.stop(T0+d+.05);});n.start(T0);}catch(e){}}
+function tap(t,v=.03){try{const a=ac(),T0=a.currentTime+t,n=a.createBufferSource(),b=a.createBuffer(1,a.sampleRate*.15,a.sampleRate),d=b.getChannelData(0);
+ for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,6);n.buffer=b;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=180;f.Q.value=1.5;const g=a.createGain();g.gain.value=v*3;n.connect(f);f.connect(g);g.connect(OUT||master);n.start(T0);}catch(e){}}
+// themes: mel [midi,units] (0 = rest), e = seconds per unit, meter = units per bar, pat = chord tones per unit (-1 rest, 3 = root up an octave)
+const THEMES={quiet:{e:.3,meter:8,lead:'rec',lv:0,av:0,pat:[-1,-1,-1,-1,-1,-1,-1,-1],mel:[[0,8]],chords:[[38,45,50]]},
+village:{e:.24,meter:6,lead:'rec',lv:.045,av:.04,pat:[0,1,2,1,2,1],drum:[[0,.025],[3,.015]],
+ mel:[[74,2],[76,1],[77,2],[79,1],[81,3],[79,2],[77,1],[76,2],[74,1],[72,2],[74,1],[76,6],[77,2],[79,1],[81,2],[84,1],[83,2],[81,1],[79,3],[77,2],[76,1],[74,2],[76,1],[73,2],[76,1],[74,6],[81,2],[79,1],[77,2],[76,1],[77,3],[74,3],[79,2],[77,1],[76,2],[74,1],[76,3],[72,3],[74,2],[76,1],[77,2],[79,1],[81,2],[79,1],[77,2],[76,1],[74,3],[73,3],[74,6]],
+ chords:[[50,57,62],[48,55,60],[50,57,62],[45,52,57],[46,53,58],[48,55,60],[45,52,61],[50,57,62],[53,57,60],[48,55,60],[43,50,55],[45,52,57],[50,57,62],[48,55,60],[45,52,57],[50,57,62]]},
+forest:{e:.3,meter:8,lead:'rec',lv:.04,av:.032,pat:[0,2,1,2,0,2,1,2],drum:[[0,.012]],
+ mel:[[69,3],[72,1],[71,2],[69,2],[67,4],[64,4],[65,3],[67,1],[69,2],[71,2],[72,6],[71,2],[69,3],[67,1],[65,2],[64,2],[62,4],[64,4],[65,2],[64,2],[62,2],[60,2],[57,8]],
+ chords:[[45,52,57],[43,50,55],[41,48,53],[40,47,52],[45,52,57],[38,45,50],[41,48,53],[40,47,56]]},
+wizard:{e:.26,meter:6,lead:'bell',lv:.05,av:.03,pat:[0,1,2,3,2,1],
+ mel:[[74,3],[78,3],[80,3],[81,3],[83,6],[81,6],[80,3],[78,3],[76,3],[74,3],[73,6],[74,6],[78,3],[81,3],[85,6],[83,3],[81,3],[80,6],[78,6],[76,3],[78,3],[74,12]],
+ chords:[[50,57,62],[52,59,64],[50,57,62],[52,56,64],[50,57,62],[52,59,64],[45,52,57],[50,57,62]]},
+dragon:{e:.42,meter:8,lead:'rec',lv:.035,av:.05,pat:[0,-1,-1,-1,0,-1,1,-1],drum:[[0,.03],[1,.02],[4,.03],[5,.02]],
+ mel:[[62,4],[63,4],[62,8],[0,4],[60,2],[62,2],[63,4],[65,4],[63,8],[62,8]],
+ chords:[[38,45,50],[39,46,51],[38,45,50],[36,43,48]]},
+lullaby:{e:.3,meter:6,lead:'rec',lv:.025,av:.022,pat:[0,1,2,1,2,1],
+ mel:[[74,4],[71,2],[74,4],[71,2],[72,2],[74,2],[76,2],[74,6],[71,4],[67,2],[69,2],[71,2],[69,2],[67,6],[0,6]],
+ chords:[[43,50,55],[48,55,60],[45,52,57],[50,57,62],[43,50,55]]},
+lake:{e:.22,meter:8,lead:'rec',lv:.04,av:.03,pat:[0,1,2,3,2,1,2,1],
+ mel:[[72,6],[77,2],[76,4],[74,4],[72,8],[69,4],[70,4],[72,6],[74,2],[72,8],[77,6],[79,2],[81,4],[79,4],[77,4],[76,4],[74,8],[72,16]],
+ chords:[[41,48,53],[46,53,58],[38,45,50],[48,55,60],[41,48,53],[46,53,58],[48,55,60],[41,48,53]]},
+castle:{e:.2,meter:8,lead:'rec',lv:.045,av:.04,pat:[0,-1,2,-1,0,-1,2,1],drum:[[0,.035],[2,.015],[4,.03],[6,.015],[7,.012]],
+ mel:[[67,2],[67,1],[67,1],[71,2],[74,2],[72,2],[71,2],[69,4],[67,2],[69,1],[71,1],[72,2],[74,2],[77,4],[74,4],[76,2],[74,2],[72,2],[71,2],[69,2],[71,2],[67,4]],
+ chords:[[43,50,55],[41,48,53],[43,50,55],[38,45,50]]},
+fight:{e:.13,meter:8,lead:'sq',lv:.018,av:.04,pat:[0,0,2,0,0,0,2,1],drum:[[0,.035],[2,.02],[4,.035],[6,.02]],
+ mel:[[76,1],[76,1],[79,1],[76,1],[74,2],[71,2],[72,1],[72,1],[74,1],[72,1],[71,4],[76,1],[76,1],[79,1],[81,1],[83,2],[81,2],[79,1],[78,1],[76,1],[74,1],[76,4]],
+ chords:[[40,47,52],[36,43,48],[38,45,50],[35,42,47]]},
+end:{e:.22,meter:6,lead:'rec',lv:.05,av:.04,pat:[0,1,2,1,2,1],drum:[[0,.03],[3,.02]],
+ mel:[[62,1],[66,1],[69,1],[74,3],[73,2],[74,1],[76,3],[78,3],[76,2],[74,1],[73,3],[74,6],[78,2],[76,1],[74,2],[73,1],[71,3],[69,3],[71,2],[73,1],[74,3],[74,6]],
+ chords:[[50,57,62],[55,59,62],[57,61,64],[50,57,62],[55,59,62],[45,52,57],[57,61,64],[50,57,62]]}};
+const SEC={openbook:'village',kingdom:'village',gate:'village',peasant:'village',gifts:'village',millroad:'village',mill:'village',
+ bridge:'forest',troll:'forest',trollaside:'forest',fork:'forest',slashed:'forest',
+ hut:'wizard',wizard:'wizard',flute:'wizard',mountain:'wizard',asleep:'wizard',
+ dragon:'dragon',grail:'dragon',awake:'dragon',playflute:'dragon',lullaby:'quiet',
+ lake:'lake',boat:'lake',lady:'lake',
+ castle:'castle',drawbridge:'castle',yield:'castle',hall:'castle',arena:'fight',crown:'end',end:'end'};
+let theme='village';
+function lead(th,f,t,d){if(th.lead==='rec')recorder(f,t,d,th.lv);else if(th.lead==='bell')note(f,d*1.6,th.lv,'triangle',t);else note(f,d*.9,th.lv,'square',t);}
+function setTheme(name){const n=SEC[name];if(!n||n===theme)return;theme=n;if(!musicOn)return;
+ const old=mus;if(old&&AC){old.gain.setTargetAtTime(0,AC.currentTime,.25);setTimeout(()=>{try{old.disconnect()}catch(e){}},1500);}
+ mus=ac().createGain();mus.connect(master);clearTimeout(loopT);loop();}
+function startMusic(){if(musicOn)return;musicOn=true;theme=SEC[cur]||'village';const a=ac();mus=a.createGain();mus.connect(master);clearTimeout(loopT);loop();}
+function stopMusic(){musicOn=false;clearTimeout(loopT);if(mus&&AC){const m=mus;m.gain.setTargetAtTime(0,AC.currentTime,.15);setTimeout(()=>{try{m.disconnect()}catch(e){}},900);mus=null;}}
+function loop(){if(!musicOn||!mus)return;const th=THEMES[theme];OUT=mus;try{const e=th.e;let t=.15;
+ th.mel.forEach(([n,d])=>{if(n)lead(th,NF(n),t,d*e*.95);t+=d*e;});
+ const bl=th.meter*e,bars=Math.max(1,Math.ceil((t-.15)/bl-.001));
+ for(let b=0;b<bars;b++){const c=th.chords[b%th.chords.length],t0=.15+b*bl;
+  th.pat.forEach((k,i)=>{if(k<0)return;lute(NF(k===3?c[0]+12:c[k]),t0+i*e,i?th.av*.65:th.av);});
+  (th.drum||[]).forEach(([i,v])=>tap(t0+i*e,v));}
+ loopT=setTimeout(loop,(.15+bars*bl)*1000-60);}finally{OUT=null;}}
+function playTune(){[[587,0,.3],[698,.3,.3],[784,.6,.3],[880,.9,.6],[784,1.5,.3],[698,1.8,.3],[659,2.1,.3],[587,2.4,.9]].forEach(([f,t,d])=>recorder(f,t,d,.055));[[294,0],[349,.6],[392,1.2],[440,1.8],[294,2.4]].forEach(([f,t])=>lute(f,t,.05));}
+function toggleSound(){soundOn=!soundOn;$('bSound').textContent=soundOn?'sound: on':'sound: off';if(master)master.gain.value=soundOn?1:0;}
+/* ===== boot ===== */
+function preload(){const srcs=[...new Set(Object.values(IMG))].map(i=>`img/${i}.jpg`).concat(['bread','sword','grail','map','armor','flute','crown'].map(k=>`img/icon_${k}.png`));
+ for(const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')srcs.push(`font/b/${c.charCodeAt(0)}.png`);
+ for(const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!?,.:()')srcs.push(`font/h/${c.charCodeAt(0)}.png`);
+ return Promise.all(srcs.map(s=>new Promise(r=>{const i=new Image();i.onload=i.onerror=r;i.src=s;})));}
+document.body.appendChild(meas);
+preload().then(()=>{$('loading').remove();$('L0').className='layer';$('L0').querySelector('img').src='img/N29_1.jpg';cur='book';spots();drawBag();});
+</script>
+</body>
+</html>
